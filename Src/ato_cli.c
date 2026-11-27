@@ -305,7 +305,7 @@ void ato_cli_register_command(ato_cli_t *cli, const ato_cli_command_t *def,
   /* Commands may be registered from any task, while the owner task walks the
    * list (process / help): the append must be atomic for that reader, and
    * protects `last` against concurrent registrations. */
-  taskENTER_CRITICAL();
+  xSemaphoreTake(cli_catalog->mutex, portMAX_DELAY);
   {
     /* Reference the command being registered from the list item. */
     item->def = def;
