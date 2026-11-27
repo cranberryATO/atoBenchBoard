@@ -122,7 +122,7 @@ static uint64_t tim_set_rate(TIM_HandleTypeDef *htim, uint32_t fs) {
 /* Unit commands ------------------------------------------------------------ */
 
 ATO_CLI_COMMAND_FUNCTION(adc_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)argc;
   uint32_t n = args[0].i, ch = args[1].i;
   if (ctx->cfg->adc[n - 1] == NULL) {
@@ -152,7 +152,7 @@ ATO_CLI_COMMAND_FUNCTION(adc_command) {
 // plain: one line per ADC, "ADC3 software IN1"
 // json: {"adcs":[{"adc":3,"trigger":"software","channels":[1]},...]}
 ATO_CLI_COMMAND_FUNCTION(adc_list_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)args;
   (void)argc;
   bool json = ato_cli_mode(cli) == ATO_CLI_MODE_JSON;
@@ -205,7 +205,7 @@ ATO_CLI_COMMAND_FUNCTION(adc_list_command) {
 // plain: one line per channel, "DAC1 OUT1 on raw=1240 mv=999"
 // json: {"outputs":[{"dac":1,"ch":1,"enabled":true,"raw":1240,"mv":999},...]}
 ATO_CLI_COMMAND_FUNCTION(dac_list_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)args;
   (void)argc;
   static const uint32_t channels[] = {DAC_CHANNEL_1, DAC_CHANNEL_2};
@@ -246,7 +246,7 @@ ATO_CLI_COMMAND_FUNCTION(dac_list_command) {
 }
 
 ATO_CLI_COMMAND_FUNCTION(dac_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)argc;
   uint32_t n = args[0].i, mv = args[2].i;
   uint32_t channel = args[1].i == 1 ? DAC_CHANNEL_1 : DAC_CHANNEL_2;
@@ -269,7 +269,7 @@ ATO_CLI_COMMAND_FUNCTION(dac_command) {
 
 /* Scope commands ----------------------------------------------------------- */
 
-static void gen_set(ato_cli_t *cli, ato_analog_ctx_t *ctx, shape_t shape,
+static void gen_set(ato_cli_t *cli, ato_analog_t *ctx, shape_t shape,
                     uint32_t freq, uint32_t vpp) {
   xSemaphoreTake(ctx->lock, portMAX_DELAY);
   ctx->shape = shape;
@@ -285,26 +285,26 @@ static void gen_set(ato_cli_t *cli, ato_analog_ctx_t *ctx, shape_t shape,
 }
 
 ATO_CLI_COMMAND_FUNCTION(gen_sine_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)argc;
   gen_set(cli, ctx, SHAPE_SINE, args[0].i, args[1].i);
 }
 
 ATO_CLI_COMMAND_FUNCTION(gen_square_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)argc;
   gen_set(cli, ctx, SHAPE_SQUARE, args[0].i, args[1].i);
 }
 
 ATO_CLI_COMMAND_FUNCTION(gen_step_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)argc;
   gen_set(cli, ctx, SHAPE_STEP, 0, args[0].i);
 }
 
 // Fill dac_table for the current waveform; returns its length (0: the
 // frequency does not fit with this sample rate).
-static uint32_t build_table(ato_analog_ctx_t *ctx, uint32_t fs, uint32_t n) {
+static uint32_t build_table(ato_analog_t *ctx, uint32_t fs, uint32_t n) {
   int32_t half = (int32_t)(mv_to_raw(ctx->vpp_mv) / 2);
   uint16_t low = clamp_raw(CENTER_RAW - half);
   uint16_t high = clamp_raw(CENTER_RAW + half);
@@ -334,7 +334,7 @@ static uint32_t build_table(ato_analog_ctx_t *ctx, uint32_t fs, uint32_t n) {
 }
 
 ATO_CLI_COMMAND_FUNCTION(acq_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)argc;
   const ato_analog_config_t *cfg = ctx->cfg;
   uint32_t fs = args[0].i, n = args[1].i;
@@ -396,7 +396,7 @@ ATO_CLI_COMMAND_FUNCTION(acq_command) {
 }
 
 ATO_CLI_COMMAND_FUNCTION(dump_command) {
-  ato_analog_ctx_t *ctx = user_data;
+  ato_analog_t *ctx = user_data;
   (void)args;
   (void)argc;
   const ato_analog_config_t *cfg = ctx->cfg;
@@ -452,8 +452,8 @@ ATO_CLI_COMMAND_FUNCTION(dump_command) {
 
 /* Setup -------------------------------------------------------------------- */
 
-void ato_analog_init(ato_analog_ctx_t *ctx, const ato_analog_config_t *cfg,
-                     ato_cli_t *cli) {
+void ato_analog_init(ato_analog_t *ctx, const ato_analog_config_t *cfg,
+                     ato_cli_catalog_t *cli_catalog) {
   configASSERT(ctx != NULL);
   configASSERT(cfg != NULL);
   configASSERT(cfg->scope_dac != NULL);
@@ -486,6 +486,7 @@ void ato_analog_init(ato_analog_ctx_t *ctx, const ato_analog_config_t *cfg,
   dac_set(cfg->scope_dac, cfg->scope_dac_channel, CENTER_RAW);
 
   for (size_t i = 0; i < COUNT_OF(analog_commands); i++) {
-    ato_cli_register_command(cli, &analog_commands[i], &ctx->cmd_items[i], ctx);
+    ato_cli_register_command(cli_catalog, &analog_commands[i],
+                             &ctx->cmd_items[i], ctx);
   }
 }

@@ -18,8 +18,6 @@ static void pwminit_command(ato_cli_t *cli, void *user_data,
 
 ATO_CLI_TABLE(tim_commands, ATO_TIM_COMMANDS);
 
-void ato_tim_init(ato_tim_ctx_t *ctx, ato_cli_t *cli) {
-  for (size_t i = 0; i < COUNT_OF(tim_commands); i++) {
-    ato_cli_register_command(cli, &tim_commands[i], &ctx->cmd_items[i], ctx);
-  }
+void ato_tim_init(ato_tim_t *ctx, ato_cli_catalog_t *cli_catalog) {
+  ATO_CLI_REGISTER_TABLE(cli_catalog, tim_commands, ctx->cmd_items, ctx);
 }

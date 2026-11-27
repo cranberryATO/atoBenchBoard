@@ -35,7 +35,9 @@
 #include "ato_cli.h"
 
 #include "FreeRTOS.h"
+#include "ato_adc.h"
 #include "ato_error.h"
+#include "portmacro.h"
 #include "task.h" // taskENTER_CRITICAL(); configASSERT() uses taskDISABLE_INTERRUPTS()
 #include <stdarg.h>
 #include <stdio.h>
@@ -120,14 +122,14 @@ static match_t match(const char *name, const char *prefix, size_t prefix_len,
 }
 
 /* Best match in a menu: the longest command name, else a menu. */
-static lookup_t lookup(const ato_cli_t *cli, const char *prefix,
+static lookup_t lookup(const ato_cli_catalog_t *cli_catalog, const char *prefix,
                        size_t prefix_len, const char *const *words,
                        uint8_t count) {
+  configASSERT(cli_catalog->locked);
   lookup_t best = {.match = MATCH_NONE};
-
   /* Commands may be appended meanwhile: each `next` is read once, and is
    * either NULL or a fully linked item (see ato_cli_register_command()). */
-  for (const ato_cli_list_item_t *item = &cli->commands; item != NULL;
+  for (const ato_cli_list_item_t *item = &cli_catalog->commands; item != NULL;
        item = item->next) {
     uint8_t used = 0;
     size_t covered = 0;
@@ -260,22 +262,33 @@ static void run_command(ato_cli_t *cli, const ato_cli_list_item_t *item,
   }
 }
 
+void ato_cli_catalog_init(ato_cli_catalog_t *cli_catalog) {
+  cli_catalog->commands.def = &help_command_def;
+  cli_catalog->commands.user_data = NULL;
+  cli_catalog->commands.next = &cli_catalog->mode_item;
+  cli_catalog->mode_item.def = &mode_command_def;
+  cli_catalog->mode_item.user_data = NULL;
+  cli_catalog->mode_item.next = NULL;
+  cli_catalog->last = &cli_catalog->mode_item;
+  cli_catalog->locked = false;
+}
+
+void ato_cli_catalog_lock(ato_cli_catalog_t *cli_catalog) {
+  configASSERT(!cli_catalog->locked);
+  cli_catalog->locked = true;
+}
+
 /*-----------------------------------------------------------*/
 
 /* Empty command list (except "help" and "mode"), root menu, plain mode. */
-static void cli_init(ato_cli_t *cli, ato_cli_read_fn read_fn,
-                     ato_cli_write_fn write_fn, void *io_arg) {
+static void cli_init(ato_cli_t *cli, ato_cli_catalog_t *cli_catalog,
+                     ato_cli_read_fn read_fn, ato_cli_write_fn write_fn,
+                     void *io_arg) {
   configASSERT(cli != NULL);
   configASSERT(read_fn != NULL);
   configASSERT(write_fn != NULL);
 
-  cli->commands.def = &help_command_def;
-  cli->commands.user_data = NULL;
-  cli->commands.next = &cli->mode_item;
-  cli->mode_item.def = &mode_command_def;
-  cli->mode_item.user_data = NULL;
-  cli->mode_item.next = NULL;
-  cli->last = &cli->mode_item;
+  cli->catalog = cli_catalog;
   cli->write_fn = write_fn;
   cli->read_fn = read_fn;
   cli->io_arg = io_arg;
@@ -291,9 +304,10 @@ static void cli_init(ato_cli_t *cli, ato_cli_read_fn read_fn,
 }
 /*-----------------------------------------------------------*/
 
-void ato_cli_register_command(ato_cli_t *cli, const ato_cli_command_t *def,
+void ato_cli_register_command(ato_cli_catalog_t *cli_catalog,
+                              const ato_cli_command_t *def,
                               ato_cli_list_item_t *item, void *user_data) {
-  configASSERT(cli != NULL);
+  configASSERT(cli_catalog != NULL);
   configASSERT(def != NULL);
   configASSERT(item != NULL);
   configASSERT(def->nb_params < ATO_CLI_MAX_WORDS);
@@ -302,21 +316,12 @@ void ato_cli_register_command(ato_cli_t *cli, const ato_cli_command_t *def,
     configASSERT(def->params[i].optional || !def->params[i - 1].optional);
   }
 
-  /* Commands may be registered from any task, while the owner task walks the
-   * list (process / help): the append must be atomic for that reader, and
-   * protects `last` against concurrent registrations. */
-  xSemaphoreTake(cli_catalog->mutex, portMAX_DELAY);
-  {
-    /* Reference the command being registered from the list item. */
-    item->def = def;
-    item->user_data = user_data;
+  item->def = def;
+  item->user_data = user_data;
+  item->next = NULL;
 
-    /* The new list item is appended to the end of the list. */
-    item->next = NULL;
-    cli->last->next = item;
-    cli->last = item;
-  }
-  taskEXIT_CRITICAL();
+  cli_catalog->last->next = item;
+  cli_catalog->last = item;
 }
 /*-----------------------------------------------------------*/
 
@@ -384,10 +389,10 @@ static void process_line(ato_cli_t *cli, char *line) {
   /* In the current menu first, then from the root. */
   lookup_t r = {.match = MATCH_NONE};
   if (cli->menu_len > 0) {
-    r = lookup(cli, cli->menu, cli->menu_len, words, count);
+    r = lookup(cli->catalog, cli->menu, cli->menu_len, words, count);
   }
   if (r.match == MATCH_NONE) {
-    r = lookup(cli, NULL, 0, words, count);
+    r = lookup(cli->catalog, NULL, 0, words, count);
   }
 
   switch (r.match) {
@@ -706,13 +711,14 @@ static void help_command(ato_cli_t *cli, void *user_data,
   size_t covered;
 
   if (argc > 0 && prefix_len > 0 &&
-      lookup(cli, prefix, prefix_len, words, argc).match == MATCH_NONE) {
+      lookup(cli->catalog, prefix, prefix_len, words, argc).match ==
+          MATCH_NONE) {
     prefix_len = 0;
   }
 
   /* Pass 1: width of the first column. */
   int width = 0;
-  for (const ato_cli_list_item_t *item = &cli->commands; item != NULL;
+  for (const ato_cli_list_item_t *item = &cli->catalog->commands; item != NULL;
        item = item->next) {
     const ato_cli_command_t *def = item->def;
     if (match(def->command, prefix, prefix_len, words, argc, &used, &covered) !=
@@ -733,8 +739,8 @@ static void help_command(ato_cli_t *cli, void *user_data,
   if (cli->mode == ATO_CLI_MODE_JSON) {
     ato_cli_reply_begin(cli);
     ato_cli_json_arr_begin(cli, "commands");
-    for (const ato_cli_list_item_t *item = &cli->commands; item != NULL;
-         item = item->next) {
+    for (const ato_cli_list_item_t *item = &cli->catalog->commands;
+         item != NULL; item = item->next) {
       const ato_cli_command_t *def = item->def;
       if (match(def->command, prefix, prefix_len, words, argc, &used,
                 &covered) != MATCH_NONE) {
@@ -753,7 +759,7 @@ static void help_command(ato_cli_t *cli, void *user_data,
   }
 
   /* Pass 2: the commands; names relative to the menu. */
-  for (const ato_cli_list_item_t *item = &cli->commands; item != NULL;
+  for (const ato_cli_list_item_t *item = &cli->catalog->commands; item != NULL;
        item = item->next) {
     const ato_cli_command_t *def = item->def;
     if (match(def->command, prefix, prefix_len, words, argc, &used, &covered) !=
@@ -773,13 +779,13 @@ static void help_command(ato_cli_t *cli, void *user_data,
 }
 /*-----------------------------------------------------------*/
 
-void ato_cli_register_command_table(ato_cli_t *cli,
+void ato_cli_register_command_table(ato_cli_catalog_t *cli_catalog,
                                     const ato_cli_command_t *commands,
                                     size_t nb_commands,
                                     ato_cli_list_item_t *items,
                                     void *user_data) {
   for (size_t i = 0; i < nb_commands; i++) {
-    ato_cli_register_command(cli, &commands[i], &items[i], user_data);
+    ato_cli_register_command(cli_catalog, &commands[i], &items[i], user_data);
   }
 }
 /*-----------------------------------------------------------*/
@@ -861,10 +867,11 @@ static void cli_task(void *argument) {
   /* A task must never return; if it must end, call vTaskDelete(NULL). */
 }
 
-void ato_cli_create_task(ato_cli_t *cli, const char *task_name,
-                         ato_cli_read_fn read_fn, ato_cli_write_fn write_fn,
-                         void *io_arg, TaskHandle_t *created_task) {
-  cli_init(cli, read_fn, write_fn, io_arg);
+void ato_cli_create_task(ato_cli_t *cli, ato_cli_catalog_t *cli_catalog,
+                         const char *task_name, ato_cli_read_fn read_fn,
+                         ato_cli_write_fn write_fn, void *io_arg,
+                         TaskHandle_t *created_task) {
+  cli_init(cli, cli_catalog, read_fn, write_fn, io_arg);
 
   if (xTaskCreate(cli_task, task_name, CLI_STACK_WORDS, cli, CLI_PRIORITY,
                   created_task) != pdPASS) {

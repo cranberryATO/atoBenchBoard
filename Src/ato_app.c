@@ -3,13 +3,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-#include "ato_analog.h"
-#include "ato_cli.h"
-#include "ato_cli_test.h"
 #include "ato_error.h"
-#include "ato_gpio.h"
-#include "ato_tim.h"
-#include "ato_uart.h"
 #include "ato_usb.h"
 #include "ato_usb_cdc.h"
 #include "dac.h"
@@ -20,24 +14,7 @@ ATO_CLI_COMMAND_FUNCTION(ps_command);
 ATO_CLI_COMMAND_FUNCTION(so_command);
 ATO_CLI_COMMAND_FUNCTION(stats_command);
 
-#define APP_CLI_COMMANDS(X)                                                    \
-  X("ps", "Show the FreeRTOS tasks", ps_command)                               \
-  X("so", "Overflow the stack of this task (test)", so_command)                \
-  X("stats", "Show the UART error and drop counters", stats_command)
-
 ATO_CLI_TABLE(cli_commands, APP_CLI_COMMANDS);
-
-typedef struct {
-  ATO_CLI_ITEMS(APP_CLI_COMMANDS, cmd_items);
-  ato_uart_t uart1_ctx;
-  ato_cli_t cli1_ctx;
-  ato_analog_ctx_t analog_ctx;
-  ato_gpio_ctx_t gpio_ctx;
-  ato_tim_ctx_t tim_ctx;
-  ato_cli_test_ctx_t cli_test_ctx;
-} ato_app_ctx_t;
-
-static ato_app_ctx_t app_ctx;
 
 __weak extern ADC_HandleTypeDef hadc1, hadc2, hadc3, hadc4, hadc5;
 
@@ -64,7 +41,11 @@ __weak void vApplicationMallocFailedHook(void) {
   provide information on how the remaining heap might be fragmented). */
 }
 
-void ato_app_start(void) {
+void ato_app_start(ato_app_t *app) {
+  configASSERT(app);
+
+  ato_cli_catalog_init(&app->cli_catalog);
+
   ato_usb_start();
   // temporary: validation of the CDC, before the CLI is moved onto it
   if (xTaskCreate(usb_echo_task, "USB echo", 256, ato_usb_cdc_get(0),
@@ -73,17 +54,7 @@ void ato_app_start(void) {
   }
 
   // Initialise the USART 1 and start receiving
-  ato_uart_init(&app_ctx.uart1_ctx, &huart1);
-
-  // Initialize the CLI and start receiving on the UART
-  TaskHandle_t cliTaskHandle;
-  ato_cli_t *cli1 = &app_ctx.cli1_ctx;
-  ato_cli_create_task(cli1, "CLI1", ato_uart_read_with_notify,
-                      ato_uart_write_wait, &app_ctx.uart1_ctx, &cliTaskHandle);
-
-  if (ato_uart_start_rx(&app_ctx.uart1_ctx, cliTaskHandle) != HAL_OK) {
-    fatalError("UART1: RX DMA start failed");
-  }
+  ato_uart_init(&app->uart1, &huart1);
 
   static const ato_analog_config_t analog_cfg = {
       .adc = {&hadc1, &hadc2, &hadc3, &hadc4, &hadc5},
@@ -95,13 +66,25 @@ void ato_app_start(void) {
       .scope_in_label = "adc1.1",
       .scope_out_label = "adc1.5",
   };
-  ato_analog_init(&app_ctx.analog_ctx, &analog_cfg, cli1);
+  ato_analog_init(&app->analog, &analog_cfg, &app->cli_catalog);
 
-  ato_gpio_init(&app_ctx.gpio_ctx, cli1);
+  ato_gpio_init(&app->gpio, &app->cli_catalog);
 
-  ato_tim_init(&app_ctx.tim_ctx, cli1);
-  ato_cli_test_init(&app_ctx.cli_test_ctx, cli1);
-  ATO_CLI_REGISTER_TABLE(cli1, cli_commands, app_ctx.cmd_items, NULL);
+  ato_tim_init(&app->tim, &app->cli_catalog);
+  ato_cli_test_init(&app->cli_test, &app->cli_catalog);
+  ATO_CLI_REGISTER_TABLE(&app->cli_catalog, cli_commands, app->cmd_items, NULL);
+
+  // Initialize the CLI and start receiving on the UART
+  TaskHandle_t cliTaskHandle;
+  ato_cli_t *cli1 = &app->cli1;
+  ato_cli_create_task(cli1, &app->cli_catalog, "CLI1",
+                      ato_uart_read_with_notify, ato_uart_write_wait,
+                      &app->uart1, &cliTaskHandle);
+
+  if (ato_uart_start_rx(&app->uart1, cliTaskHandle) != HAL_OK) {
+    fatalError("UART1: RX DMA start failed");
+  }
+  ato_cli_catalog_lock(&app->cli_catalog);
 }
 
 // Temporary: sends back everything received on the CDC interface `argument`.

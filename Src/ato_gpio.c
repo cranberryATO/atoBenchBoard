@@ -202,8 +202,6 @@ static void gset_command(ato_cli_t *cli, void *user_data,
 
 ATO_CLI_TABLE(gpio_commands, ATO_GPIO_COMMANDS);
 
-void ato_gpio_init(ato_gpio_ctx_t *ctx, ato_cli_t *cli) {
-  for (size_t i = 0; i < COUNT_OF(gpio_commands); i++) {
-    ato_cli_register_command(cli, &gpio_commands[i], &ctx->cmd_items[i], ctx);
-  }
+void ato_gpio_init(ato_gpio_t *ctx, ato_cli_catalog_t *cli_catalog) {
+  ATO_CLI_REGISTER_TABLE(cli_catalog, gpio_commands, ctx->cmd_items, ctx);
 }

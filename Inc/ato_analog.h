@@ -79,7 +79,7 @@ typedef struct {
  * About 24 KB with the scope buffers: allocate it static, never on a task
  * stack.
  */
-typedef struct ato_analog_ctx {
+typedef struct ato_analog {
   const ato_analog_config_t *cfg;
   ato_adc_t adc[ATO_ANALOG_NB_ADC];
   ato_adc_t *scope_adc;
@@ -99,14 +99,14 @@ typedef struct ato_analog_ctx {
   uint16_t samples[2 * ATO_ANALOG_SCOPE_MAX_POINTS]; // in, out interleaved
 
   ATO_CLI_ITEMS(ATO_ANALOG_COMMANDS, cmd_items);
-} ato_analog_ctx_t;
+} ato_analog_t;
 
 /**
  * @brief  Set up the analog hardware and register the commands in `cli`.
  *         Can be called before the scheduler starts. `ctx` and `cfg` must
  *         stay valid (typically static and static const).
  */
-void ato_analog_init(ato_analog_ctx_t *ctx, const ato_analog_config_t *cfg,
-                     ato_cli_t *cli);
+void ato_analog_init(ato_analog_t *ctx, const ato_analog_config_t *cfg,
+                     ato_cli_catalog_t *cli_catalog);
 
 #endif /* ATO_ANALOG_H */

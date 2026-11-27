@@ -20,10 +20,10 @@ static const ato_cli_param_t cli_test_1_params[] = {
 
 ATO_CLI_TABLE(cli_commands, ATO_CLI_TEST_COMMANDS);
 
-void ato_cli_test_init(ato_cli_test_ctx_t *cli_test_ctx,
-                       ato_cli_t *cli_ctx) {
-  ATO_CLI_REGISTER_TABLE(cli_ctx, cli_commands, cli_test_ctx->cmd_items,
-                         cli_test_ctx);
+void ato_cli_test_init(ato_cli_test_t *cli_test,
+                       ato_cli_catalog_t *cli_catalog) {
+  ATO_CLI_REGISTER_TABLE(cli_catalog, cli_commands, cli_test->cmd_items,
+                         cli_test);
 }
 
 // This test function simply prints back the arguments
@@ -50,8 +50,7 @@ ATO_CLI_COMMAND_FUNCTION(cli_test_1_command) {
 }
 
 ATO_CLI_COMMAND_FUNCTION(cli_test_printf_command) {
-  ato_cli_printf(cli, "n=%ld, e=%d, s=%s", args[0].i, args[1].e,
-                      args[2].s);
+  ato_cli_printf(cli, "n=%ld, e=%d, s=%s", args[0].i, args[1].e, args[2].s);
   if (argc >= 4)
     ato_cli_printf(cli, ", no=%ld", args[3].i);
   if (argc >= 5)

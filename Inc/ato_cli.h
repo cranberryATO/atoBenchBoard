@@ -73,6 +73,7 @@
 #include "FreeRTOS.h"
 #include "ato_utils.h" // COUNT_OF
 #include "task.h"      // TaskHandle_t
+#include "semphr.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -244,6 +245,16 @@ typedef struct ato_cli_list_item {
   struct ato_cli_list_item *next;
 } ato_cli_list_item_t;
 
+typedef struct ato_cli_catalog {
+  ato_cli_list_item_t commands;  // list head, always the "help" command
+  ato_cli_list_item_t mode_item; // the "mode" command
+  ato_cli_list_item_t *last;     // list tail, for appending
+  bool locked;
+} ato_cli_catalog_t;
+
+void ato_cli_catalog_init(ato_cli_catalog_t *cli_catalog);
+void ato_cli_catalog_lock(ato_cli_catalog_t *cli_catalog);
+
 /** CLI context. Public so it can be embedded in an owner struct. */
 struct ato_cli {
   // transport
@@ -251,9 +262,7 @@ struct ato_cli {
   ato_cli_write_fn write_fn; // write bytes to the CLI interface
   void *io_arg;              // argument of both (e.g. UART or USB CDC context)
   // interpreter
-  ato_cli_list_item_t commands;  // list head, always the "help" command
-  ato_cli_list_item_t *last;     // list tail, for appending
-  ato_cli_list_item_t mode_item; // the "mode" command
+  ato_cli_catalog_t * catalog; // the catalog of commands used by this cli
   const char *menu;              // current menu: the first `menu_len`
   size_t menu_len;               // chars of a command name; 0: root
   ato_cli_mode_t mode;           // output mode
@@ -283,7 +292,7 @@ struct ato_cli {
  * @param  created_task  Receives the handle of the task (e.g. to be notified
  *                       by the transport); may be NULL.
  */
-void ato_cli_create_task(ato_cli_t *cli, const char *task_name,
+void ato_cli_create_task(ato_cli_t *cli, ato_cli_catalog_t * cli_catalog, const char *task_name,
                          ato_cli_read_fn read_fn, ato_cli_write_fn write_fn,
                          void *io_arg, TaskHandle_t *created_task);
 
@@ -295,14 +304,14 @@ void ato_cli_create_task(ato_cli_t *cli, const char *task_name,
  * command into one CLI: use one item per (command, CLI).
  * `user_data` is given to the handler of the command.
  */
-void ato_cli_register_command(ato_cli_t *cli, const ato_cli_command_t *def,
+void ato_cli_register_command(ato_cli_catalog_t *cli_catalog, const ato_cli_command_t *def,
                               ato_cli_list_item_t *item, void *user_data);
 
 /**
  * Register `nb_commands` commands, `items` being an array of as many list
  * items; see ato_cli_register_command(), and ATO_CLI_REGISTER_TABLE().
  */
-void ato_cli_register_command_table(ato_cli_t *cli,
+void ato_cli_register_command_table(ato_cli_catalog_t *cli_catalog,
                                     const ato_cli_command_t *commands,
                                     size_t nb_commands,
                                     ato_cli_list_item_t *items,

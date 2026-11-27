@@ -16,9 +16,9 @@
 
 typedef struct {
     ATO_CLI_ITEMS(ATO_CLI_TEST_COMMANDS, cmd_items);
-} ato_cli_test_ctx_t;
+} ato_cli_test_t;
 
-void ato_cli_test_init(ato_cli_test_ctx_t *cli_test_ctx,
-                       ato_cli_t *cli_ctx);
+void ato_cli_test_init(ato_cli_test_t *cli_test,
+                       ato_cli_catalog_t *cli_catalog);
 
 #endif // ATO_CLI_TEST_H

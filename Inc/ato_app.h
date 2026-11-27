@@ -1,6 +1,29 @@
 #ifndef ATO_APP_H
 #define ATO_APP_H
 
-void ato_app_start(void);
+#include "ato_cli.h"
+#include "ato_uart.h"
+#include "ato_analog.h"
+#include "ato_gpio.h"
+#include "ato_tim.h"
+#include "ato_cli_test.h"
+
+#define APP_CLI_COMMANDS(X)                                                    \
+  X("ps", "Show the FreeRTOS tasks", ps_command)                               \
+  X("so", "Overflow the stack of this task (test)", so_command)                \
+  X("stats", "Show the UART error and drop counters", stats_command)
+
+typedef struct {
+  ATO_CLI_ITEMS(APP_CLI_COMMANDS, cmd_items);
+  ato_uart_t uart1;
+  ato_cli_catalog_t cli_catalog;
+  ato_cli_t cli1;
+  ato_analog_t analog;
+  ato_gpio_t gpio;
+  ato_tim_t tim;
+  ato_cli_test_t cli_test;
+} ato_app_t;
+
+void ato_app_start(ato_app_t *app);
 
 #endif // ATO_APP_H
