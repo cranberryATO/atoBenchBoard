@@ -67,7 +67,7 @@ async function poll(adcs: AdcChannel[]) {
   const adcSamples: AdcSample[] = []
   for (const a of adcs) {
     try {
-      const { mv } = await adcRead(a.n, a.ch)
+      const { mv } = await adcRead(a.n)
       pushSample(adcKey(a), mv)
       adcSamples.push({ ...a, mv })
     } catch (e) {

@@ -56,17 +56,7 @@ void ato_app_start(ato_app_t *app) {
   // Initialise the USART 1 and start receiving
   ato_uart_init(&app->uart1, &huart1);
 
-  static const ato_analog_config_t analog_cfg = {
-      .adc = {&hadc1, &hadc2, &hadc3, &hadc4, &hadc5},
-      .dac = {&hdac1},
-      .scope_adc = &hadc1, // rank 1 = IN1 (PA0), rank 2 = IN5 (PB14)
-      .scope_dac = &hdac1, // OUT1 (PA4)
-      .scope_dac_channel = DAC_CHANNEL_1,
-      .scope_tim = &htim7,
-      .scope_in_label = "adc1.1",
-      .scope_out_label = "adc1.5",
-  };
-  ato_analog_init(&app->analog, &analog_cfg, &app->cli_catalog);
+  ato_analog_init(&app->analog, &app->cli_catalog);
 
   ato_gpio_init(&app->gpio, &app->cli_catalog);
 

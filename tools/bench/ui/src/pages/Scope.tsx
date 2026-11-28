@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { acq, dump, gen, type Dump, type Shape } from "@/cli"
+import { acq, gen, SHAPES, type Acquisition as Acq, type Shape } from "@/cli"
 import { NumberField } from "@/components/NumberField"
 import { ScopeChart } from "@/components/ScopeChart"
 import { Button } from "@/components/ui/button"
@@ -22,44 +22,35 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-export function Scope() {
+// Generator and acquisition are independent: the generator is started once
+// and keeps running; each acquisition samples whatever is on the inputs.
+
+function Generator() {
   // kept when leaving the page, and on a reload of the tab
-  const [shape, setShape] = useSessionState<Shape>("scope.shape", "step")
+  const [stored, setShape] = useSessionState<Shape>("scope.shape", "sine")
+  // a shape saved by an older version may no longer exist
+  const shape: Shape = SHAPES.includes(stored) ? stored : "sine"
   const [f, setF] = useSessionState("scope.f", 100)
   const [vpp, setVpp] = useSessionState("scope.vpp", 2000)
-  const [fs, setFs] = useSessionState("scope.fs", 20000)
-  const [n, setN] = useSessionState("scope.n", 2000)
-  // last acquisition: up to 2 x 4096 values, a few tens of KB
-  const [data, setData] = useSessionState<Dump | null>("scope.data", null)
 
-  const run = useMutation({
-    mutationFn: async () => {
-      await gen(shape, f, vpp)
-      const a = await acq(fs, n)
-      return { a, d: await dump(n) }
-    },
-    onSuccess: ({ a, d }) => {
-      setData(d)
-      toast.success(
-        `${d.n} points at ${a.fs} Hz` + (a.f ? `, f = ${a.f} Hz` : "")
-      )
-    },
+  const start = useMutation({
+    mutationFn: () => gen(shape, f, vpp),
+    onSuccess: (g) =>
+      toast.success(`${g.shape} started, f = ${g.f} Hz, ${g.vpp} mVpp`),
     onError: (e: Error) => toast.error(e.message),
   })
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Generator and acquisition</CardTitle>
+        <CardTitle>Generator</CardTitle>
         <CardDescription>
-          This function generates a weveform on <strong>DAC 1.1 (PA4)</strong>{" "}
-          while <strong>ADC 1.1 (PA0)</strong> and <strong>1.5 (PB14)</strong>{" "}
-          sample their input. Connect ADC 1.1 to the input of the circuit and
-          ADC 1.5 to the output.
+          Starts a waveform on <strong>DAC 1.1 (PA4)</strong>, centered on
+          VREF/2. It keeps running until the next start.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-6">
+      <CardContent>
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
           <div className="flex flex-col gap-1.5">
             <Label>Shape</Label>
             <Select value={shape} onValueChange={(v) => setShape(v as Shape)}>
@@ -67,9 +58,11 @@ export function Scope() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="step">step</SelectItem>
-                <SelectItem value="sine">sine</SelectItem>
-                <SelectItem value="square">square</SelectItem>
+                {SHAPES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -80,13 +73,40 @@ export function Scope() {
             value={vpp}
             onChange={setVpp}
           />
-          <NumberField
-            id="acq-fs"
-            label="fs (Hz)"
-            value={fs}
-            onChange={setFs}
-          />
-          <NumberField id="acq-n" label="Points" value={n} onChange={setN} />
+          <Button disabled={start.isPending} onClick={() => start.mutate()}>
+            {start.isPending ? "Starting…" : "Start"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Acquisition() {
+  // last acquisition: up to 2 x 4096 values, a few tens of KB
+  const [data, setData] = useSessionState<Acq | null>("scope.data", null)
+
+  const run = useMutation({
+    mutationFn: acq,
+    onSuccess: (d) => {
+      setData(d)
+      toast.success(`${d.n} points at ${d.fs} Hz`)
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Acquisition</CardTitle>
+        <CardDescription>
+          <strong>ADC 1.1 (PA0)</strong> and <strong>1.5 (PB14)</strong> sample
+          their input, at the rate of the generator. Connect ADC 1.1 to the
+          input of the circuit and ADC 1.5 to its output.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div>
           <Button disabled={run.isPending} onClick={() => run.mutate()}>
             {run.isPending ? "Acquiring…" : "Acquire"}
           </Button>
@@ -98,5 +118,14 @@ export function Scope() {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+export function Scope() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Generator />
+      <Acquisition />
+    </div>
   )
 }

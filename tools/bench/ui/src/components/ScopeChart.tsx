@@ -5,19 +5,21 @@ import { useEffect, useRef } from "react"
 import uPlot from "uplot"
 import "uplot/dist/uPlot.min.css"
 
-import type { Dump } from "@/cli"
+import type { Acquisition } from "@/cli"
 
 function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim()
 }
 
-function toSeries(d: Dump): uPlot.AlignedData {
+function toSeries(d: Acquisition): uPlot.AlignedData {
   const toVolt = d.vref / d.full / 1000
   const t = d.in.map((_, i) => (i / d.fs) * 1000)
   return [t, d.in.map((v) => v * toVolt), d.out.map((v) => v * toVolt)]
 }
 
-export function ScopeChart({ data }: { data: Dump }) {
+export function ScopeChart({ data }: { data: Acquisition }) {
   const box = useRef<HTMLDivElement>(null)
   const plot = useRef<uPlot | null>(null)
 
@@ -46,8 +48,16 @@ export function ScopeChart({ data }: { data: Dump }) {
       ],
       series: [
         { label: "t (ms)" },
-        { label: `input (${data.in_label})`, stroke: cssVar("--pin-in"), width: 2 },
-        { label: `output (${data.out_label})`, stroke: cssVar("--pin-af"), width: 2 },
+        {
+          label: `input (${data.in_label})`,
+          stroke: cssVar("--pin-in"),
+          width: 2,
+        },
+        {
+          label: `output (${data.out_label})`,
+          stroke: cssVar("--pin-af"),
+          width: 2,
+        },
       ],
     }
     plot.current = new uPlot(opts, toSeries(data), el)

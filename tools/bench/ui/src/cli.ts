@@ -101,9 +101,13 @@ export type AdcInfo = {
 /** The ADCs configured in CubeMX, and their channels. */
 export const adcList = () => cli<{ adcs: AdcInfo[] }>("adc list")
 
-/** Single conversion of a software-triggered ADC. */
-export const adcRead = (n: number, ch: number) =>
-  cli<{ raw: number; mv: number }>(`adc ${n} ${ch}`)
+/**
+ * Single conversion of a software-triggered ADC: the channel of rank 1 of
+ * the regular sequence configured in CubeMX (the firmware does not
+ * reprogram the sequence).
+ */
+export const adcRead = (n: number) =>
+  cli<{ raw: number; mv: number }>(`adc read ${n}`)
 
 export type DacOutput = {
   dac: number
@@ -117,27 +121,24 @@ export type DacOutput = {
 export const dacList = () => cli<{ outputs: DacOutput[] }>("dac list")
 
 export const dac = (n: number, ch: number, mv: number) =>
-  cli<{ raw: number; mv: number }>(`dac ${n} ${ch} ${mv}`)
+  cli<{ raw: number; mv: number }>(`dac set ${n} ${ch} ${mv}`)
 
-export type Shape = "sine" | "square" | "step"
+// Generator and acquisition: two independent commands. "dac gen" starts the
+// generator on DAC1 OUT1, which keeps running; "acq" samples the inputs,
+// whatever the generator does.
+
+export const SHAPES = ["sine", "square", "saw"] as const
+export type Shape = (typeof SHAPES)[number]
+
+export type Gen = { shape: Shape; f: number; vpp: number }
 
 export const gen = (shape: Shape, f: number, vpp: number) =>
-  cli<{ shape: Shape; f: number; vpp: number }>(
-    shape === "step" ? `gen step ${vpp}` : `gen ${shape} ${f} ${vpp}`
-  )
+  cli<Gen>(`dac gen ${shape} ${f} ${vpp}`)
 
-export type Acq = { fs: number; f: number; n: number }
-
-export const acq = (fs: number, n: number) =>
-  // the acquisition lasts n / fs, plus the settling of the circuit
-  cli<Acq>(`acq ${fs} ${n}`, { timeout: n / fs + 2 })
-
-export type Dump = {
-  fs: number
-  n: number
-  f: number
-  shape: Shape
-  vpp: number
+/** An acquisition: sample rate and number of points set by the firmware. */
+export type Acquisition = {
+  fs: number // Hz
+  n: number // points per channel
   vref: number // mV
   full: number // full scale, raw
   in_label: string
@@ -146,6 +147,15 @@ export type Dump = {
   out: number[]
 }
 
-export const dump = (n: number) =>
+// Upper bound of the number of points, only to size the reply timeout: the
+// relay returns as soon as the reply line is complete.
+const MAX_POINTS = 4096
+
+/** Acquire, and return the points ("acq" replies with them). */
+export const acq = () =>
   // up to "4095," per value, 2 values per point
-  cli<Dump>("dump", { replyBytes: 10 * n + 300 })
+  cli<Acquisition>("acq", { replyBytes: 10 * MAX_POINTS + 300 })
+
+/** The last acquisition again. */
+export const dump = () =>
+  cli<Acquisition>("dump", { replyBytes: 10 * MAX_POINTS + 300 })
