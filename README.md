@@ -258,8 +258,10 @@ Then open <http://localhost:5173>.
 
 ## Use of AI
 
-I wrote the firmware (the `ato_*` files) myself, and used AI (Claude) to review
-and debug it. The PC tools (the Python package, the tests, the scope script,
+I wrote the firmware (the `ato_*` files) myself, and used AI (Claude) to assist, review
+and debug.
+
+The PC tools (the Python package, the tests, the scope script,
 the relay and the web app) were written by Claude, under my direction.
 
 ## License
