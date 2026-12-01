@@ -90,6 +90,26 @@ export function pinsByName(show: GpioShow): Map<string, GpioPin> {
 export const gpioSet = (pin: string, level: 0 | 1) =>
   cli<{ pin: string; level: number }>(`gpio set ${pin} ${level}`)
 
+// OS ----------------------------------------------------------------------
+
+/**
+ * State of a task, as uxTaskGetSystemState() reports it: X running,
+ * R ready, B blocked (with a timeout), S suspended (or blocked without
+ * timeout), D deleted, ? invalid.
+ */
+export type TaskState = "X" | "R" | "B" | "S" | "D" | "?"
+
+export type Task = {
+  name: string
+  state: TaskState
+  prio: number
+  stack: number // high water mark: minimum free stack ever, in words
+  num: number // creation order
+}
+
+/** The FreeRTOS tasks. */
+export const ps = () => cli<{ tasks: Task[] }>("ps")
+
 // Analog ------------------------------------------------------------------
 
 export type AdcInfo = {
