@@ -29,6 +29,7 @@ void fatalError(const char *fmt, ...) {
   vprintf(fmt, args);
   va_end(args);
   printf("\r\n\r\n");
+  printf("\033[0m"); // reset colors
   fflush(stdout);
   while (1) {
   }
