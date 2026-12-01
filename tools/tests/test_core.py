@@ -3,8 +3,8 @@
 import pytest
 
 EXPECTED_COMMANDS = {
-    "help", "mode", "ps", "so", "stats", "adc", "dac", "gen sine",
-    "gen square", "gen step", "acq", "dump", "gpio show", "gpio set", "pwm", "adc list", "dac list",
+    "help", "mode", "ps", "so", "stats", "adc read", "adc list", "dac set",
+    "dac list", "dac gen", "acq", "gpio show", "gpio set", "pwm",
 }
 
 
@@ -22,8 +22,8 @@ def test_help_lists_the_commands(cli):
 
 
 def test_help_filters_on_a_word(cli):
-    names = {c["command"] for c in cli.command("help gen")["commands"]}
-    assert names == {"gen sine", "gen square", "gen step"}
+    names = {c["command"] for c in cli.command("help dac")["commands"]}
+    assert names == {"dac set", "dac list", "dac gen"}
 
 
 def test_help_unknown_word(cli):
@@ -39,12 +39,13 @@ def test_unknown_command(cli):
 
 
 @pytest.mark.parametrize("line, error", [
-    ("acq", "usage: acq <fs> <n>"),
-    ("acq 10000", "usage: acq <fs> <n>"),
-    ("acq 10000 100 1", "usage: acq <fs> <n>"),
-    ("acq 5 100", "<fs>: out of range 10..200000"),
-    ("acq 10000 5000", "<n>: out of range 16..4096"),
-    ("acq 10x 100", "<fs>: invalid number '10x'"),
+    ("dac set", "usage: dac set <n> <ch> <mv>"),
+    ("dac set 1 1", "usage: dac set <n> <ch> <mv>"),
+    ("dac set 1 1 1000 1", "usage: dac set <n> <ch> <mv>"),
+    ("dac set 0 1 1000", "<n>: out of range 1..4"),
+    ("dac set 1 1 4000", "<mv>: out of range 0..3300"),
+    ("dac set 1 1 10x", "<mv>: invalid number '10x'"),
+    ("dac gen triangle 100 1000", "<shape>: expected sine|square|saw"),
     ("mode xml", "<mode>: expected plain|json"),
 ])
 def test_parameter_errors(cli, line, error):
@@ -52,15 +53,15 @@ def test_parameter_errors(cli, line, error):
     assert reply == {"error": error, "ok": False}
 
 
-@pytest.mark.parametrize("line", ["gen step 20k", "gen step 0x10000"])
+@pytest.mark.parametrize("line", ["dac set 1 1 20k", "dac set 1 1 0x10000"])
 def test_number_formats_are_parsed(cli, line):
     # k suffix and hexadecimal are numbers: the error is the range
     assert "out of range" in cli.request(line)["error"]
 
 
 def test_number_formats_in_range(cli):
-    assert cli.command("gen step 0x3e8")["vpp"] == 1000
-    assert cli.command("gen sine 1k 1000")["f"] == 1000
+    assert cli.command("dac gen sine 100 0x3e8")["vpp"] == 1000
+    assert cli.command("dac gen sine 1k 1000")["f"] == 1000
 
 
 def test_too_many_words(cli):
@@ -77,17 +78,17 @@ def test_line_too_long(cli):
 
 
 def test_menu_enter_use_and_leave(cli):
-    assert cli.command("gen")["menu"] == "gen"
+    assert cli.command("dac")["menu"] == "dac"
     # in the menu, the name relative to the menu
-    assert cli.command("sine 100 1000")["shape"] == "sine"
+    assert cli.command("gen sine 100 1000")["shape"] == "sine"
     # root commands and full names work from a menu
-    assert cli.command("stats")["ok"]
-    assert cli.command("gen step 1000")["shape"] == "step"
+    assert cli.command("ps")["ok"]
+    assert cli.command("dac gen square 100 1000")["shape"] == "square"
     assert cli.command("..")["menu"] == ""
 
 
 def test_menu_root(cli):
-    cli.command("gen")
+    cli.command("dac")
     assert cli.command("/")["menu"] == ""
-    # back at the root, a name relative to "gen" is unknown
-    assert cli.request("sine 100 1000")["ok"] is False
+    # back at the root, a name relative to "dac" is unknown
+    assert cli.request("gen sine 100 1000")["ok"] is False

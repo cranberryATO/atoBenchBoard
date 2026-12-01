@@ -1,4 +1,7 @@
-"""System commands: tasks, UART counters."""
+"""System commands: tasks, UART counters.
+
+The tests run on either CLI (UART or USB): each has its own task, CLI_*.
+"""
 
 TASK_STATES = set("XRBSD?")
 
@@ -6,7 +9,7 @@ TASK_STATES = set("XRBSD?")
 def test_ps_lists_the_tasks(cli):
     tasks = cli.command("ps")["tasks"]
     names = {t["name"] for t in tasks}
-    assert {"CLI1", "IDLE"} <= names
+    assert {"CLI_UART1", "CLI_USB", "USB", "IDLE"} <= names
     for t in tasks:
         assert t["state"] in TASK_STATES
         assert isinstance(t["prio"], int)
@@ -14,8 +17,10 @@ def test_ps_lists_the_tasks(cli):
 
 
 def test_ps_the_cli_task_is_running(cli):
-    tasks = {t["name"]: t for t in cli.command("ps")["tasks"]}
-    assert tasks["CLI1"]["state"] == "X"  # it is running the command
+    tasks = cli.command("ps")["tasks"]
+    # the CLI of the test is running the command, the other one waits
+    running = [t["name"] for t in tasks if t["state"] == "X"]
+    assert len(running) == 1 and running[0].startswith("CLI_")
 
 
 """ def test_stats_counters(cli):
