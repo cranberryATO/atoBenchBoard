@@ -1,26 +1,21 @@
 #include "ato_usb_cdc.h"
 
-#include "FreeRTOS.h"
-#include "task.h"
 #include "tusb.h"
-#include <stdint.h>
 
 #define WRITE_STALL_MS 100 // host not reading: drop the output after this
 #define WRITE_WAIT_MS 10   // safety period between two write attempts
 
-struct ato_usb_cdc {
-  uint8_t itf;
-  TaskHandle_t reader; // notified on reception
-  TaskHandle_t writer; // notified on transmit completion
-  volatile uint32_t dropped;
-};
+static ato_usb_cdc_t *cdc_index_to_cdc[CFG_TUD_CDC] = {0};
 
-static ato_usb_cdc_t s_cdc[CFG_TUD_CDC];
-
-ato_usb_cdc_t *ato_usb_cdc_get(uint8_t itf) {
+void ato_usb_cdc_init(ato_usb_cdc_t *cdc, uint8_t itf) {
+  configASSERT(cdc != NULL);
   configASSERT(itf < CFG_TUD_CDC);
-  s_cdc[itf].itf = itf;
-  return &s_cdc[itf];
+  configASSERT(cdc_index_to_cdc[itf] == NULL);
+  cdc->itf = itf;
+  cdc->reader = NULL;
+  cdc->writer = NULL;
+  cdc->dropped = 0;
+  cdc_index_to_cdc[itf] = cdc;
 }
 
 uint32_t ato_usb_cdc_dropped(const ato_usb_cdc_t *c) { return c->dropped; }
@@ -77,14 +72,18 @@ void ato_usb_cdc_write(void *arg, const uint8_t *data, size_t len) {
 /* TinyUSB callbacks (USB task context) ------------------------------------- */
 
 void tud_cdc_rx_cb(uint8_t itf) {
-  TaskHandle_t t = s_cdc[itf].reader;
+  configASSERT(cdc_index_to_cdc[itf] != NULL);
+  ato_usb_cdc_t *cdc = cdc_index_to_cdc[itf];
+  TaskHandle_t t = cdc->reader;
   if (t != NULL) {
     xTaskNotifyGive(t);
   }
 }
 
 void tud_cdc_tx_complete_cb(uint8_t itf) {
-  TaskHandle_t t = s_cdc[itf].writer;
+  configASSERT(cdc_index_to_cdc[itf] != NULL);
+  ato_usb_cdc_t *cdc = cdc_index_to_cdc[itf];
+  TaskHandle_t t = cdc->writer;
   if (t != NULL) {
     xTaskNotifyGive(t);
   }

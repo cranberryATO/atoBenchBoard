@@ -2,18 +2,23 @@
 #define ATO_USB_CDC_H
 
 /*
- * A CDC interface of the USB device as a byte stream: one reader task, and
- * blocking writes. The read / write functions have the signature of the CLI
- * transport callbacks; `arg` is the interface, from ato_usb_cdc_get().
+ * CDC interface of the USB device as a byte stream. The read / write 
+ * functions have the signature of the CLI callbacks.
  */
+#include "FreeRTOS.h"
+#include "task.h"
 
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct ato_usb_cdc ato_usb_cdc_t;
+typedef struct ato_usb_cdc {
+  uint8_t itf;
+  TaskHandle_t reader; // notified on reception
+  TaskHandle_t writer; // notified on transmit completion
+  volatile uint32_t dropped;
+} ato_usb_cdc_t;
 
-/** CDC interface number `itf` (0..CFG_TUD_CDC-1). */
-ato_usb_cdc_t *ato_usb_cdc_get(uint8_t itf);
+void ato_usb_cdc_init(ato_usb_cdc_t *cdc, uint8_t itf);
 
 /**
  * Wait until at least one byte is received, copy up to `size` bytes in
