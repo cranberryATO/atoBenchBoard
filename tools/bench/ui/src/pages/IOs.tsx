@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import pinout from "@/data/pinout.json"
-import { HISTORY_LENGTH, pushSample, samples } from "@/lib/history"
+import { pushSample, samples } from "@/lib/history"
 
 const POLL_MS = 250
 const VREF_MV = 3300 // full scale of the ADC graphs
@@ -93,8 +93,6 @@ async function poll(adcs: AdcChannel[]) {
 function pinsInMode(pins: Map<string, GpioPin>, mode: GpioPin["mode"]) {
   return [...pins].filter(([, p]) => p.mode === mode)
 }
-
-const seconds = (HISTORY_LENGTH * POLL_MS) / 1000
 
 // same label width for all the graphs: they share the same time axis
 const LABEL = "w-28 shrink-0"

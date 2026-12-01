@@ -175,7 +175,3 @@ const MAX_POINTS = 4096
 export const acq = () =>
   // up to "4095," per value, 2 values per point
   cli<Acquisition>("dac acq", { replyBytes: 10 * MAX_POINTS + 300 })
-
-/** The last acquisition again. */
-export const dump = () =>
-  cli<Acquisition>("dump", { replyBytes: 10 * MAX_POINTS + 300 })
