@@ -94,6 +94,10 @@
 #define ATO_CLI_RX_BUF_SIZE 64 // bytes asked to read_fn at once
 #endif
 
+#ifndef ATO_CLI_STACK_WORDS
+#define ATO_CLI_STACK_WORDS 512 // 2 KB: vsnprintf
+#endif
+
 typedef struct ato_cli ato_cli_t;
 
 typedef enum {
@@ -279,6 +283,9 @@ struct ato_cli {
   size_t cmd_idx;
   bool discard;      // line too long: ignore until end of line
   bool last_char_cr; // swallow the \n of a \r\n pair
+  // task (static allocation)
+  StaticTask_t task_tcb;
+  StackType_t task_stack[ATO_CLI_STACK_WORDS];
 };
 
 /**

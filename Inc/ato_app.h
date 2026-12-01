@@ -7,6 +7,7 @@
 #include "ato_gpio.h"
 #include "ato_tim.h"
 #include "ato_cli_test.h"
+#include "ato_usb.h"
 #include "ato_usb_cdc.h"
 
 #define APP_CLI_COMMANDS(X)                                                    \
@@ -24,6 +25,7 @@ typedef struct {
   ato_gpio_t gpio;
   ato_tim_t tim;
   ato_cli_test_t cli_test;
+  ato_usb_t usb;
   ato_usb_cdc_t usb_cdc;
 } ato_app_t;
 

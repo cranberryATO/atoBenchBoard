@@ -67,7 +67,7 @@ void ato_app_start(ato_app_t *app) {
   }
 
   ato_usb_cdc_init(&app->usb_cdc, 0);
-  ato_usb_start();
+  ato_usb_start(&app->usb);
 
   ato_cli_create_task(&app->cli_usb, &app->cli_catalog, "CLI_USB",
                       ato_usb_cdc_read, ato_usb_cdc_write, &app->usb_cdc,

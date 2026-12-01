@@ -45,7 +45,6 @@
 #include <string.h>
 
 #define SYNOPSIS_SIZE 64    // "name <p1> [<p2>]" in the usage and the help
-#define CLI_STACK_WORDS 512 // 2 KB: vsnprintf
 #define CLI_PRIORITY (tskIDLE_PRIORITY + 1)
 
 static void help_command(ato_cli_t *cli, void *user_data,
@@ -873,9 +872,14 @@ void ato_cli_create_task(ato_cli_t *cli, ato_cli_catalog_t *cli_catalog,
                          TaskHandle_t *created_task) {
   cli_init(cli, cli_catalog, read_fn, write_fn, io_arg);
 
-  if (xTaskCreate(cli_task, task_name, CLI_STACK_WORDS, cli, CLI_PRIORITY,
-                  created_task) != pdPASS) {
+  TaskHandle_t task =
+      xTaskCreateStatic(cli_task, task_name, COUNT_OF(cli->task_stack), cli,
+                        CLI_PRIORITY, cli->task_stack, &cli->task_tcb);
+  if (task == NULL) {
     fatalError("Task creation failed for task %s", task_name);
+  }
+  if (created_task != NULL) {
+    *created_task = task;
   }
 }
 /*-----------------------------------------------------------*/
