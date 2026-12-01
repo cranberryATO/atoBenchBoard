@@ -45,6 +45,7 @@
 
 /* USER CODE BEGIN Includes */
 /* Section where include file can be added */
+#include "ato_error.h"
 #define configCOMMAND_INT_MAX_OUTPUT_SIZE 512
 /* USER CODE END Includes */
 
@@ -127,7 +128,9 @@ See http://www.FreeRTOS.org/RTOS-Cortex-M3-M4.html. */
 /* Normal assert() semantics without relying on the provision of an assert.h
 header file. */
 /* USER CODE BEGIN 1 */
-#define configASSERT( x ) if ((x) == 0) {taskDISABLE_INTERRUPTS(); for( ;; );}
+#define configASSERT( x )  do { \
+  if ((x) == 0) fatalError("assertion failed %s:%d", __FILE_NAME__, __LINE__);} \
+   while (0)
 /* USER CODE END 1 */
 
 /* Definitions that map the FreeRTOS port interrupt handlers to their CMSIS
