@@ -53,7 +53,7 @@ void ato_app_start(ato_app_t *app) {
 
   ato_tim_init(&app->tim, &app->cli_catalog);
   ato_cli_test_init(&app->cli_test, &app->cli_catalog);
-  ATO_CLI_REGISTER_TABLE(&app->cli_catalog, cli_commands, app->cmd_items, NULL);
+  ATO_CLI_REGISTER_TABLE(&app->cli_catalog, cli_commands, app->cmd_items, app);
 
   // Initialize the CLI and start receiving on the UART
   TaskHandle_t cliTaskHandle;
@@ -154,14 +154,14 @@ ATO_CLI_COMMAND_FUNCTION(so_command) {
 
 ATO_CLI_COMMAND_FUNCTION(stats_command) {
   (void)args;
-  (void)argc; /*
-   const ato_cli_t *ctx = user_data;
-   const ato_uart_t *u = &ctx->uart;
-   ato_cli_reply_begin(cli);
-   ato_cli_reply_uint(cli, "tx_dropped_bytes", u->tx_dropped_bytes);
-   ato_cli_reply_uint(cli, "rx_errors", u->rx_errors);
-   ato_cli_reply_uint(cli, "tx_errors", u->tx_errors);
-   ato_cli_reply_uint(cli, "rx_restart_failures", u->rx_restart_failures);
-   ato_cli_reply_end(cli);
-   */
+  (void)argc;
+  ato_app_t *app = user_data;
+
+  const ato_uart_t *u = &app->uart1;
+  ato_cli_reply_begin(cli);
+  ato_cli_reply_uint(cli, "tx_dropped_bytes", u->tx_dropped_bytes);
+  ato_cli_reply_uint(cli, "rx_errors", u->rx_errors);
+  ato_cli_reply_uint(cli, "tx_errors", u->tx_errors);
+  ato_cli_reply_uint(cli, "rx_restart_failures", u->rx_restart_failures);
+  ato_cli_reply_end(cli);
 }

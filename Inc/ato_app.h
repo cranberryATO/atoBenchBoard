@@ -11,8 +11,8 @@
 
 #define APP_CLI_COMMANDS(X)                                                    \
   X("ps", "Show the FreeRTOS tasks", ps_command)                               \
-  X("so", "Overflow the stack of this task (test)", so_command)                \
-  X("stats", "Show the UART error and drop counters", stats_command)
+  X("test so", "Overflow the stack of this task (test)", so_command)                \
+  X("uart1 stats", "Show the UART1 error and drop counters", stats_command)
 
 typedef struct {
   ATO_CLI_ITEMS(APP_CLI_COMMANDS, cmd_items);
