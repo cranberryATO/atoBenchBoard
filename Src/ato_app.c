@@ -18,8 +18,6 @@ ATO_CLI_TABLE(cli_commands, APP_CLI_COMMANDS);
 
 __weak extern ADC_HandleTypeDef hadc1, hadc2, hadc3, hadc4, hadc5;
 
-static void usb_echo_task(void *argument);
-
 __weak void vApplicationStackOverflowHook(xTaskHandle xTask,
                                           signed char *pcTaskName) {
   /* Run time stack overflow checking is performed if
@@ -46,13 +44,6 @@ void ato_app_start(ato_app_t *app) {
 
   ato_cli_catalog_init(&app->cli_catalog);
 
-  ato_usb_start();
-  // temporary: validation of the CDC, before the CLI is moved onto it
-  if (xTaskCreate(usb_echo_task, "USB echo", 256, ato_usb_cdc_get(0),
-                  tskIDLE_PRIORITY + 1, NULL) != pdPASS) {
-    fatalError("Task creation failed for task USB echo");
-  }
-
   // Initialise the USART 1 and start receiving
   ato_uart_init(&app->uart1, &huart1);
 
@@ -66,25 +57,24 @@ void ato_app_start(ato_app_t *app) {
 
   // Initialize the CLI and start receiving on the UART
   TaskHandle_t cliTaskHandle;
-  ato_cli_t *cli1 = &app->cli1;
-  ato_cli_create_task(cli1, &app->cli_catalog, "CLI1",
+  ato_cli_t *cli_uart = &app->cli_uart;
+  ato_cli_create_task(cli_uart, &app->cli_catalog, "CLI_UART1",
                       ato_uart_read_with_notify, ato_uart_write_wait,
                       &app->uart1, &cliTaskHandle);
 
   if (ato_uart_start_rx(&app->uart1, cliTaskHandle) != HAL_OK) {
     fatalError("UART1: RX DMA start failed");
   }
+
+  ato_usb_start();
+
+  ato_cli_create_task(&app->cli_usb, &app->cli_catalog, "CLI_USB",
+                      ato_usb_cdc_read, ato_usb_cdc_write, ato_usb_cdc_get(0),
+                      &cliTaskHandle);
+
   ato_cli_catalog_lock(&app->cli_catalog);
 }
 
-// Temporary: sends back everything received on the CDC interface `argument`.
-static void usb_echo_task(void *argument) {
-  char buf[64];
-  for (;;) {
-    size_t n = ato_usb_cdc_read(argument, buf, sizeof(buf));
-    ato_usb_cdc_write(argument, buf, n);
-  }
-}
 /* CLI commands ------------------------------------------------------------- */
 
 static char task_state_char(eTaskState state) {

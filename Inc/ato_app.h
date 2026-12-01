@@ -17,7 +17,8 @@ typedef struct {
   ATO_CLI_ITEMS(APP_CLI_COMMANDS, cmd_items);
   ato_uart_t uart1;
   ato_cli_catalog_t cli_catalog;
-  ato_cli_t cli1;
+  ato_cli_t cli_uart;
+  ato_cli_t cli_usb;
   ato_analog_t analog;
   ato_gpio_t gpio;
   ato_tim_t tim;

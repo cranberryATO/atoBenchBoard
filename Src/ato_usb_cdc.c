@@ -3,6 +3,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "tusb.h"
+#include <stdint.h>
 
 #define WRITE_STALL_MS 100 // host not reading: drop the output after this
 #define WRITE_WAIT_MS 10   // safety period between two write attempts
@@ -30,7 +31,7 @@ uint32_t ato_usb_cdc_dropped(const ato_usb_cdc_t *c) { return c->dropped; }
  * so a notification consumed by the other side is never lost.
  */
 
-size_t ato_usb_cdc_read(void *arg, char *buf, size_t size) {
+size_t ato_usb_cdc_read(void *arg, uint8_t *buf, size_t size) {
   ato_usb_cdc_t *c = arg;
   c->reader = xTaskGetCurrentTaskHandle();
   for (;;) {
@@ -46,7 +47,7 @@ size_t ato_usb_cdc_read(void *arg, char *buf, size_t size) {
   }
 }
 
-void ato_usb_cdc_write(void *arg, const char *data, size_t len) {
+void ato_usb_cdc_write(void *arg, const uint8_t *data, size_t len) {
   ato_usb_cdc_t *c = arg;
   c->writer = xTaskGetCurrentTaskHandle();
   TickType_t progress = xTaskGetTickCount();

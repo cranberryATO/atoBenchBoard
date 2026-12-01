@@ -1,3 +1,5 @@
+// wrapper for tinyUSB task
+
 #include "ato_usb.h"
 
 #include "FreeRTOS.h"
@@ -6,7 +8,7 @@
 #include "task.h"
 #include "tusb.h"
 
-#define USB_STACK_WORDS 256 // 1 KB
+#define USB_STACK_WORDS 512
 // above the tasks using the USB interfaces (CLI...): events processed first
 #define USB_PRIORITY (tskIDLE_PRIORITY + 3)
 // TinyUSB calls FreeRTOS from its interrupt: not above this priority
@@ -27,7 +29,8 @@ static void usb_task(void *argument) {
 }
 
 void ato_usb_start(void) {
-  // TinyUSB enables both USB interrupts; CubeMX only configures USB_LP
+  // TinyUSB will enable enable both USB interrupts so we need to set priority
+  // for both
   HAL_NVIC_SetPriority(USB_HP_IRQn, USB_IRQ_PRIORITY, 0);
   HAL_NVIC_SetPriority(USB_LP_IRQn, USB_IRQ_PRIORITY, 0);
 
