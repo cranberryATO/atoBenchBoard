@@ -32,7 +32,7 @@
     dac_list_command)                                                          \
   X("dac gen", "Generate a waveform on DAC1 OUT1",                            \
     gen_command, gen_params)                                                   \
-  X("acq", "Acquire data on ADC1", acq_command)
+  X("dac acq", "Acquire data on ADC1", acq_command)
 
 typedef struct ato_analog {
   ato_adc_t adcs[ATO_ADC_COUNT];

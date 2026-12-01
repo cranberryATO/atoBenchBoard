@@ -3,8 +3,9 @@
 import pytest
 
 EXPECTED_COMMANDS = {
-    "help", "mode", "ps", "so", "stats", "adc read", "adc list", "dac set",
-    "dac list", "dac gen", "acq", "gpio show", "gpio set", "pwm",
+    "help", "mode", "ps", "test so", "uart1 stats", "adc read", "adc list",
+    "dac set", "dac list", "dac gen", "dac acq", "gpio show", "gpio set",
+    "pwm",
 }
 
 
@@ -23,7 +24,7 @@ def test_help_lists_the_commands(cli):
 
 def test_help_filters_on_a_word(cli):
     names = {c["command"] for c in cli.command("help dac")["commands"]}
-    assert names == {"dac set", "dac list", "dac gen"}
+    assert names == {"dac set", "dac list", "dac gen", "dac acq"}
 
 
 def test_help_unknown_word(cli):

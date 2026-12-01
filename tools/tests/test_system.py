@@ -23,11 +23,10 @@ def test_ps_the_cli_task_is_running(cli):
     assert len(running) == 1 and running[0].startswith("CLI_")
 
 
-""" def test_stats_counters(cli):
-    reply = cli.command("stats")
+def test_uart1_stats(cli):
+    reply = cli.command("uart1 stats")
     for key in ("tx_dropped_bytes", "rx_errors", "tx_errors",
                 "rx_restart_failures"):
         assert isinstance(reply[key], int)
-    # writes of the CLI are blocking: nothing is ever dropped
+    # writes of the UART CLI are blocking: nothing is ever dropped
     assert reply["tx_dropped_bytes"] == 0
- """
