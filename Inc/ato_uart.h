@@ -56,11 +56,6 @@ typedef struct {
 void ato_uart_init(ato_uart_t *u, UART_HandleTypeDef *huart);
 
 /**
- * @brief  Detach the instance from its UART (aborts any DMA transfer).
- */
-void ato_uart_deinit(ato_uart_t *u);
-
-/**
  * @brief  Start DMA reception; `notify_task` is notified on received data.
  */
 HAL_StatusTypeDef ato_uart_start_rx(ato_uart_t *u, TaskHandle_t notify_task);

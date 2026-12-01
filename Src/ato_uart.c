@@ -25,31 +25,30 @@ static inline uint32_t tx_mask(uint32_t x) {
 static ato_uart_t *s_by_periph[ATO_UART_NB_PERIPH];
 
 static int32_t periph_index(const USART_TypeDef *inst) {
+  configASSERT(inst != NULL);
+  int32_t res = -1;
   if (inst == LPUART1)
-    return 0;
+    res = 0;
   if (inst == USART1)
-    return 1;
+    res = 1;
   if (inst == USART2)
-    return 2;
+    res = 2;
   if (inst == USART3)
-    return 3;
+    res = 3;
   if (inst == UART4)
-    return 4;
+    res = 4;
   if (inst == UART5)
-    return 5;
-  return -1;
+    res = 5;
+  configASSERT(res != -1);
+  return res;
 }
 
 static ato_uart_t *find_instance(const UART_HandleTypeDef *huart) {
   int32_t i = periph_index(huart->Instance);
-  if (i < 0) {
-    return NULL;
-  }
   ato_uart_t *u = s_by_periph[i];
-  return (u != NULL && u->huart == huart) ? u : NULL;
+  configASSERT(u != NULL && u->huart == huart);
+  return u;
 }
-
-/* Setup -------------------------------------------------------------------- */
 
 void ato_uart_init(ato_uart_t *u, UART_HandleTypeDef *huart) {
   configASSERT(u != NULL);
@@ -58,25 +57,12 @@ void ato_uart_init(ato_uart_t *u, UART_HandleTypeDef *huart) {
   configASSERT(huart->hdmatx != NULL); // TX DMA must be configured in CubeMX
 
   int32_t i = periph_index(huart->Instance);
-  configASSERT(i >= 0); // unknown UART peripheral
 
   memset(u, 0, sizeof(*u));
   u->huart = huart;
 
-  taskENTER_CRITICAL();
   configASSERT(s_by_periph[i] == NULL); // UART already attached
   s_by_periph[i] = u;
-  taskEXIT_CRITICAL();
-}
-
-void ato_uart_deinit(ato_uart_t *u) {
-  HAL_UART_Abort(u->huart);
-  int32_t i = periph_index(u->huart->Instance);
-  taskENTER_CRITICAL();
-  if (i >= 0 && s_by_periph[i] == u) {
-    s_by_periph[i] = NULL;
-  }
-  taskEXIT_CRITICAL();
 }
 
 HAL_StatusTypeDef ato_uart_start_rx(ato_uart_t *u, TaskHandle_t notify_task) {
@@ -84,8 +70,6 @@ HAL_StatusTypeDef ato_uart_start_rx(ato_uart_t *u, TaskHandle_t notify_task) {
   u->notify_task = notify_task;
   return HAL_UARTEx_ReceiveToIdle_DMA(u->huart, u->rx_buf, ATO_UART_RX_SIZE);
 }
-
-/* RX ----------------------------------------------------------------------- */
 
 size_t ato_uart_rx_peek(ato_uart_t *u, const uint8_t **data) {
   // Snapshot head and handle an RX restart atomically w.r.t. the UART/DMA
@@ -123,8 +107,6 @@ size_t ato_uart_read_with_notify(void *arg, uint8_t *buf, size_t buflen) {
   ato_uart_rx_consume(u, consumed);
   return consumed;
 }
-
-/* TX ----------------------------------------------------------------------- */
 
 // called from tx_kick() (task, in a critical section) and from the ISRs
 static void tx_next_chunk(ato_uart_t *u) {
@@ -216,9 +198,6 @@ static void notify_from_isr(ato_uart_t *u) {
 
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
   ato_uart_t *u = find_instance(huart);
-  if (u == NULL) {
-    return;
-  }
   u->tx_tail = tx_mask(u->tx_tail + u->tx_inflight);
   u->tx_inflight = 0;
   tx_next_chunk(u);
@@ -229,9 +208,6 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size) {
   ato_uart_t *u = find_instance(huart);
-  if (u == NULL) {
-    return;
-  }
   u->rx_head = rx_mask(size); // size is the position of the next write,
                               // in range [1..buffer_size]
   notify_from_isr(u);
@@ -240,9 +216,6 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size) {
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
   /* overrun, noise, framing: without a restart, reception stays stuck */
   ato_uart_t *u = find_instance(huart);
-  if (u == NULL) {
-    return;
-  }
 
   if (huart->gState == HAL_UART_STATE_READY && u->tx_inflight) {
     u->tx_errors++;
