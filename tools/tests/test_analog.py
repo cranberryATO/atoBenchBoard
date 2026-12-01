@@ -1,7 +1,7 @@
 """Analog commands: DAC, ADC, waveform generator and acquisition.
 
 The generator ("dac gen") runs on DAC1 OUT1 until the next "dac gen"; the
-acquisition ("dac acq") samples ADC1 IN1 and IN5 at the same rate (TIM7, 20 kHz)
+acquisition ("adc acq") samples ADC1 IN1 and IN5 at the same rate (TIM7, 20 kHz)
 and replies with the points.
 """
 
@@ -105,7 +105,7 @@ def test_gen_errors(cli, line, error):
 
 def acquire(cli) -> dict:
     # up to "4095," per value, 2 values per point
-    d = cli.command("dac acq", reply_bytes=10 * MAX_POINTS + 300)
+    d = cli.command("adc acq", reply_bytes=10 * MAX_POINTS + 300)
     assert len(d["in"]) == d["n"] and len(d["out"]) == d["n"]
     return d
 

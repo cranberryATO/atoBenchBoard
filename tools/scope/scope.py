@@ -1,7 +1,7 @@
 """Drive the STM32 analog scope through its CLI and plot the curves.
 
 The board generates a waveform on the DAC ("dac gen"), samples the input
-and the output of the circuit under test with the ADC ("dac acq"), and replies
+and the output of the circuit under test with the ADC ("adc acq"), and replies
 with the points. The sample rate and the number of points are set by the
 firmware. The CLI is put in json mode: each command gets one JSON object on
 one line, whose "ok" member tells if the rest is valid:
@@ -32,7 +32,7 @@ MAX_POINTS = 4096
 def acquire(cli: Cli) -> tuple[dict, np.ndarray]:
     """Acquire: header fields, and the points as columns in, out."""
     # up to "4095," per value, 2 values per point
-    reply = cli.command("dac acq", reply_bytes=10 * MAX_POINTS + 300)
+    reply = cli.command("adc acq", reply_bytes=10 * MAX_POINTS + 300)
     data = np.column_stack([reply.pop("in"), reply.pop("out")]).astype(float)
     if len(data) != reply["n"]:
         raise RuntimeError(f"expected {reply['n']} points, got {len(data)}")

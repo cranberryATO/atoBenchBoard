@@ -144,7 +144,7 @@ export const dac = (n: number, ch: number, mv: number) =>
   cli<{ raw: number; mv: number }>(`dac set ${n} ${ch} ${mv}`)
 
 // Generator and acquisition: two independent commands. "dac gen" starts the
-// generator on DAC1 OUT1, which keeps running; "dac acq" samples the inputs,
+// generator on DAC1 OUT1, which keeps running; "adc acq" samples the inputs,
 // whatever the generator does.
 
 export const SHAPES = ["sine", "square", "saw"] as const
@@ -171,7 +171,7 @@ export type Acquisition = {
 // relay returns as soon as the reply line is complete.
 const MAX_POINTS = 4096
 
-/** Acquire, and return the points ("dac acq" replies with them). */
+/** Acquire, and return the points ("adc acq" replies with them). */
 export const acq = () =>
   // up to "4095," per value, 2 values per point
-  cli<Acquisition>("dac acq", { replyBytes: 10 * MAX_POINTS + 300 })
+  cli<Acquisition>("adc acq", { replyBytes: 10 * MAX_POINTS + 300 })

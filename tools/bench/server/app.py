@@ -96,9 +96,9 @@ app = FastAPI(title="atoBench", lifespan=lifespan)
 
 class CliRequest(BaseModel):
     line: str = Field(max_length=200, examples=["gpio show"])
-    # expected size of the reply, to extend the timeout (e.g. "dac acq")
+    # expected size of the reply, to extend the timeout (e.g. "adc acq")
     reply_bytes: int = Field(0, ge=0, le=1_000_000)
-    # base timeout in seconds (e.g. a long "dac acq"); default: the one of atocli
+    # base timeout in seconds (e.g. a long "adc acq"); default: the one of atocli
     timeout: float | None = Field(None, gt=0, le=120)
 
 

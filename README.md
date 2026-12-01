@@ -161,10 +161,10 @@ Commands:
 | `gpio set <pin> <level>`    | Set an output pin, e.g. `gpio set PA5 1`                            |
 | `adc list`                  | List the ADCs and their channels, as configured in CubeMX           |
 | `adc read <n>`              | Read an ADC (raw and mV)                                            |
+| `adc acq`                   | Acquire 1000 points on ADC1 IN1 and IN5, at 20 kHz (JSON mode only) |
 | `dac list`                  | List the DAC channels and their output                              |
 | `dac set <n> <ch> <mv>`     | Set a DAC channel                                                   |
 | `dac gen <shape> <f> <vpp>` | Generate a sine, square or saw wave on DAC1 OUT1                    |
-| `dac acq`                   | Acquire 1000 points on ADC1 IN1 and IN5, at 20 kHz (JSON mode only) |
 | `pwm`                       | Start the PWM on TIM3 channel 1                                     |
 | `uart1 stats`               | Show the USART1 error and drop counters                             |
 

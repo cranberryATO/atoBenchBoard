@@ -1,4 +1,4 @@
-// Curves of an acquisition ("dac acq"): input and output of the circuit, in
+// Curves of an acquisition ("adc acq"): input and output of the circuit, in
 // volts, versus time in ms. uPlot: fast with thousands of points.
 
 import { useEffect, useRef } from "react"
