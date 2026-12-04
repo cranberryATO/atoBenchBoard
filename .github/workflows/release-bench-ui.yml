@@ -1,0 +1,46 @@
+name: Release bench UI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/bench/ui/**"
+      - ".github/workflows/release-bench-ui.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/bench/ui # all run: steps start here
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/bench/ui/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        run: tar -czf bench-ui.tar.gz dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "bench-ui-${{ github.run_number }}"
+          bench-ui.tar.gz 
+          --target "${{ github.sha }}"
+          --title "Bench UI build ${{ github.run_number }} (${GITHUB_SHA::7})" 
+          --generate-notes
