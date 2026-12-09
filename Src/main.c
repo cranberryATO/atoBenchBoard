@@ -22,6 +22,8 @@
 #include "adc.h"
 #include "dac.h"
 #include "dma.h"
+#include "fdcan.h"
+#include "i2c.h"
 #include "usart.h"
 #include "tim.h"
 #include "usb.h"
@@ -105,6 +107,8 @@ int main(void)
   MX_TIM3_Init();
   MX_ADC3_Init();
   MX_USB_PCD_Init();
+  MX_FDCAN1_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 
   printf("main()\r\n");
