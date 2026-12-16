@@ -325,6 +325,21 @@ static const ato_gpio_af_row_t gpiob_af[16] = {
             [14] = "UART4_CTS",
             [15] = "EVENTOUT",
         },
+    [8] =
+        {
+            [1] = "TIM16_CH1",
+            [2] = "TIM4_CH3",
+            [3] = "SAI1_CK1",
+            [4] = "I2C1_SCL",
+            [7] = "USART3_RX",
+            [8] = "COMP1_OUT",
+            [9] = "FDCAN1_RX",
+            [10] = "TIM8_CH2",
+            [12] = "TIM1_BKIN",
+            [13] = "HRTIM1_EEV8",
+            [14] = "SAI1_MCLK_A",
+            [15] = "EVENTOUT",
+        },
     [9] =
         {
             [1] = "TIM17_CH1",
@@ -537,6 +552,14 @@ static const ato_gpio_af_row_t gpioc_af[16] = {
             [2] = "TIM1_BKIN",
             [4] = "TIM1_CH1N",
             [6] = "TIM8_CH4N",
+            [15] = "EVENTOUT",
+        },
+    [14] =
+        {
+            [15] = "EVENTOUT",
+        },
+    [15] =
+        {
             [15] = "EVENTOUT",
         },
 };
@@ -807,6 +830,18 @@ static const ato_gpio_af_row_t gpioe_af[16] = {
 };
 
 static const ato_gpio_af_row_t gpiof_af[16] = {
+    [0] =
+        {
+            [4] = "I2C2_SDA",
+            [5] = "I2S2_WS/SPI2_NSS",
+            [6] = "TIM1_CH3N",
+            [15] = "EVENTOUT",
+        },
+    [1] =
+        {
+            [5] = "I2S2_CK/SPI2_SCK",
+            [15] = "EVENTOUT",
+        },
     [2] =
         {
             [2] = "TIM20_CH3",
@@ -995,6 +1030,11 @@ static const ato_gpio_af_row_t gpiog_af[16] = {
             [7] = "USART1_TX",
             [12] = "FMC_NCE/FMC_NE2",
             [14] = "TIM15_CH1N",
+            [15] = "EVENTOUT",
+        },
+    [10] =
+        {
+            [0] = "RCC_MCO",
             [15] = "EVENTOUT",
         },
 };

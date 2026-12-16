@@ -38,9 +38,10 @@ def parse(xml_path: Path) -> dict[str, dict[int, dict[int, list[str]]]]:
     for pin in root.iter():
         if local_name(pin.tag) != "GPIO_Pin":
             continue
-        m = re.fullmatch(r"P([A-Z])(\d+)", pin.get("Name", ""))
+        # some names carry a suffix: PB8-BOOT0, PC14-OSC32_IN, PG10-NRST...
+        m = re.fullmatch(r"P([A-Z])(\d+)(?:-\w+)?", pin.get("Name", ""))
         if not m:
-            continue  # not a GPIO (power, oscillator...)
+            continue  # not a GPIO (power supply...)
         port, num = m.group(1), int(m.group(2))
         for signal in pin:
             if local_name(signal.tag) != "PinSignal":
