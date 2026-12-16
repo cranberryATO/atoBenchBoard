@@ -9,6 +9,7 @@
 #include "ato_cli_test.h"
 #include "ato_usb.h"
 #include "ato_usb_cdc.h"
+#include "ato_can.h"
 
 #define APP_CLI_COMMANDS(X)                                                    \
   X("ps", "Show the FreeRTOS tasks", ps_command)                               \
@@ -27,6 +28,8 @@ typedef struct {
   ato_cli_test_t cli_test;
   ato_usb_t usb;
   ato_usb_cdc_t usb_cdc;
+  ato_can_t can1;
+  ato_can_cli_t can_cli;
 } ato_app_t;
 
 void ato_app_start(ato_app_t *app);

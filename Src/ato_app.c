@@ -5,7 +5,6 @@
 
 #include "ato_error.h"
 #include "ato_usb.h"
-#include "ato_usb_cdc.h"
 #include "dac.h"
 #include "tim.h"
 #include "usart.h"
@@ -50,6 +49,9 @@ void ato_app_start(ato_app_t *app) {
   ato_analog_init(&app->analog, &app->cli_catalog);
 
   ato_gpio_init(&app->gpio, &app->cli_catalog);
+
+  ato_can_cli_init(&app->can_cli, &app->cli_catalog);
+  ato_can_init(&app->can1, &hfdcan1);
 
   ato_tim_init(&app->tim, &app->cli_catalog);
   ato_cli_test_init(&app->cli_test, &app->cli_catalog);

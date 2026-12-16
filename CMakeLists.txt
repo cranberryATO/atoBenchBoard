@@ -58,6 +58,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/Src/ato_usb.c
     ${CMAKE_SOURCE_DIR}/Src/ato_usb_cdc.c
     ${CMAKE_SOURCE_DIR}/Src/ato_usb_desc.c
+    ${CMAKE_SOURCE_DIR}/Src/ato_can.c
 )
 
 # TinyUSB (USB device stack), copied by tools/tinyusb/update.sh;
