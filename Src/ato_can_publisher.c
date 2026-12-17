@@ -1,4 +1,4 @@
-#include "ato_beacon.h"
+#include "ato_can_publisher.h"
 #include "FreeRTOSConfig.h"
 #include "ato_gpio.h"
 #include "ato_utils.h"

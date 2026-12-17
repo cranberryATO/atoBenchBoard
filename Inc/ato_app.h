@@ -1,7 +1,7 @@
 #ifndef ATO_APP_H
 #define ATO_APP_H
 
-#include "ato_beacon.h"
+#include "ato_can_publisher.h"
 #include "ato_cli.h"
 #include "ato_uart.h"
 #include "ato_analog.h"
@@ -11,7 +11,6 @@
 #include "ato_usb.h"
 #include "ato_usb_cdc.h"
 #include "ato_can.h"
-#include "ato_beacon.h"
 
 #define APP_CLI_COMMANDS(X)                                                    \
   X("ps", "Show the FreeRTOS tasks", ps_command)                               \
