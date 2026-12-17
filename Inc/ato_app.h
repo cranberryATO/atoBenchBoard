@@ -31,7 +31,7 @@ typedef struct {
   ato_usb_cdc_t usb_cdc;
   ato_can_t can1;
   ato_can_cli_t can_cli;
-  ato_beacon_t beacon;
+  ato_can_publisher_t can_publisher;
 } ato_app_t;
 
 void ato_app_start(ato_app_t *app);

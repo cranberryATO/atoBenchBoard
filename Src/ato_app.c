@@ -75,8 +75,9 @@ void ato_app_start(ato_app_t *app) {
                       ato_usb_cdc_read, ato_usb_cdc_write, &app->usb_cdc,
                       &cliTaskHandle);
 
-  ato_beacon_create_task(&app->beacon, &app->can1, app->analog.adcs,
-                         COUNT_OF(app->analog.adcs), "BEACON");
+  ato_can_publisher_create_task(&app->can_publisher, &app->can1,
+                                app->analog.adcs, COUNT_OF(app->analog.adcs),
+                                "CAN PUBLISHER");
 
   ato_cli_catalog_lock(&app->cli_catalog);
 }
