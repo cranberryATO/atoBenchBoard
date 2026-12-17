@@ -15,4 +15,9 @@ typedef struct ato_gpio {
 
 void ato_gpio_init(ato_gpio_t *ctx, ato_cli_catalog_t *cli_catalog);
 
+void gpio_read_in(uint32_t gpio_index, uint16_t *gpio_in_mask, 
+  uint16_t *gpio_in_lvl);
+
+uint32_t gpio_get_count(void);
+
 #endif // ATO_GPIO_H

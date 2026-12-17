@@ -1,3 +1,4 @@
+#include "FreeRTOSConfig.h"
 #include "ato_cli.h"
 #include "ato_error.h"
 #include "ato_utils.h"
@@ -202,6 +203,32 @@ static void gset_command(ato_cli_t *cli, void *user_data,
 
 ATO_CLI_TABLE(gpio_commands, ATO_GPIO_COMMANDS);
 
-void ato_gpio_init(ato_gpio_t *ctx, ato_cli_catalog_t *cli_catalog) {
-  ATO_CLI_REGISTER_TABLE(cli_catalog, gpio_commands, ctx->cmd_items, ctx);
+void ato_gpio_init(ato_gpio_t *gpio, ato_cli_catalog_t *cli_catalog) {
+  ATO_CLI_REGISTER_TABLE(cli_catalog, gpio_commands, gpio->cmd_items, gpio);
+}
+
+uint32_t gpio_get_count(void) { return COUNT_OF(GPIO_ADDRESSES); }
+
+void gpio_read_in(uint32_t gpio_index, uint16_t *gpio_in_mask,
+                  uint16_t *gpio_in_lvl) {
+  configASSERT(gpio_index < COUNT_OF(GPIO_ADDRESSES));
+  uint16_t mask = 0; // bits set if pin mode == IN
+  uint16_t lvl = 0;
+  const struct gpio_definition *gpio = &GPIO_ADDRESSES[gpio_index];
+  if (LL_AHB2_GRP1_IsEnabledClock(1U << gpio_index)) {
+    uint32_t available_pins = get_available_pins(gpio->addr);
+    for (int pin = 0; pin < 16; pin++) {
+      uint32_t bsr = 1U << pin;
+      if (available_pins & bsr) {
+        if (LL_GPIO_GetPinMode(gpio->addr, bsr) == LL_GPIO_MODE_INPUT) {
+          mask |= bsr;
+          if (LL_GPIO_IsInputPinSet(gpio->addr, bsr)) {
+            lvl |= bsr;
+          }
+        }
+      }
+    }
+  }
+  *gpio_in_lvl = lvl;
+  *gpio_in_mask = mask;
 }

@@ -1,6 +1,7 @@
 #ifndef ATO_APP_H
 #define ATO_APP_H
 
+#include "ato_beacon.h"
 #include "ato_cli.h"
 #include "ato_uart.h"
 #include "ato_analog.h"
@@ -10,6 +11,7 @@
 #include "ato_usb.h"
 #include "ato_usb_cdc.h"
 #include "ato_can.h"
+#include "ato_beacon.h"
 
 #define APP_CLI_COMMANDS(X)                                                    \
   X("ps", "Show the FreeRTOS tasks", ps_command)                               \
@@ -30,6 +32,7 @@ typedef struct {
   ato_usb_cdc_t usb_cdc;
   ato_can_t can1;
   ato_can_cli_t can_cli;
+  ato_beacon_t beacon;
 } ato_app_t;
 
 void ato_app_start(ato_app_t *app);
