@@ -78,25 +78,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#ifndef ATO_CLI_PRINTF_SIZE
 #define ATO_CLI_PRINTF_SIZE 128 // longest line of ato_cli_printf()
-#endif
-
-#ifndef ATO_CLI_MAX_WORDS
 #define ATO_CLI_MAX_WORDS 10 // words per line, command name included
-#endif
-
-#ifndef ATO_CLI_CMD_SIZE
 #define ATO_CLI_CMD_SIZE 100 // longest command line, null included
-#endif
-
-#ifndef ATO_CLI_RX_BUF_SIZE
 #define ATO_CLI_RX_BUF_SIZE 64 // bytes asked to read_fn at once
-#endif
-
-#ifndef ATO_CLI_STACK_WORDS
 #define ATO_CLI_STACK_WORDS 512 // 2 KB: vsnprintf
-#endif
 
 typedef struct ato_cli ato_cli_t;
 
