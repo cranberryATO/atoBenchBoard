@@ -16,3 +16,5 @@ BO_ 257 GPIOB: 4 atoBenchBoard
 BO_ 258 GPIOC: 4 atoBenchBoard
    SG_ GPIOC_IN_13 : 13|1@1+ (1,0) [0|1] "" Vector__XXX
 
+BO_ 514 ADC3: 2 atoBenchBoard
+   SG_ ADC3_IN1 : 0|16@1+ (0.000805861,0) [0|3.3] "V" Vector__XXX
