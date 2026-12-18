@@ -222,12 +222,10 @@ void gpio_read_in(uint32_t gpio_index, uint16_t *gpio_in_mask,
       if (available_pins & bsr) {
         if (LL_GPIO_GetPinMode(gpio->addr, bsr) == LL_GPIO_MODE_INPUT) {
           mask |= bsr;
-          if (LL_GPIO_IsInputPinSet(gpio->addr, bsr)) {
-            lvl |= bsr;
-          }
         }
       }
     }
+    lvl = LL_GPIO_ReadInputPort(gpio->addr) & mask;
   }
   *gpio_in_lvl = lvl;
   *gpio_in_mask = mask;
