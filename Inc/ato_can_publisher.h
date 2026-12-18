@@ -6,7 +6,7 @@
 #include "ato_can.h"
 #include "ato_adc.h"
 
-#define ATO_CAN_PUBLISHER_STACK_WORDS 128
+#define ATO_CAN_PUBLISHER_STACK_WORDS 256
 
 typedef struct {
     ato_can_t * can;
